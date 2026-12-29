@@ -41,6 +41,28 @@ export class Player {
     return { node1, node2 };
   }
 
+  getSpectroscopeBands() {
+    const { node2 } = this.getNodes();
+    const bands = [
+      { name: "Red", color: "#ff3b5c" },
+      { name: "Amber", color: "#ffb830" },
+      { name: "Cyan", color: "#4deeea" },
+    ];
+    const rayLength = this.isScanning ? 160 : 105;
+    return bands.map((band, i) => {
+      const offset = (i / (bands.length - 1) - 0.5) * this.dispersionAngle;
+      const angle = this.aimAngle + offset;
+      return {
+        name: band.name,
+        color: band.color,
+        x1: node2.x,
+        y1: node2.y,
+        x2: node2.x + Math.cos(angle) * rayLength,
+        y2: node2.y + Math.sin(angle) * rayLength,
+      };
+    });
+  }
+
   triggerScan() {
     if (this.scanCooldown <= 0 && !this.isScanning) {
       this.isScanning = true;

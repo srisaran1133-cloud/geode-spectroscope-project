@@ -97,6 +97,12 @@ function loop(timestamp) {
   player.update(dt, keys, { width: canvas.width, height: canvas.height }, world.walls);
   world.update(dt);
 
+  const unlockedLocks = world.updateLocks(dt, player);
+  if (unlockedLocks > 0) {
+    score += unlockedLocks * 250;
+    playCollect();
+  }
+
   const earned = world.scanGeodes(player);
   if (earned > 0) {
     score += earned;

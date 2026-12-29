@@ -12,6 +12,7 @@ export class World {
     this.level = 1;
     this.walls = [];
     this.geodes = [];
+    this.locks = [];
     this.crystals = [];
     this.motes = this.generateMotes(42);
     this.portal = { x: width - 60, y: height / 2, radius: 22, active: false };
@@ -23,12 +24,48 @@ export class World {
     this.walls = this.generateWalls(level);
     this.crystals = this.generateQuartzClusters();
     this.geodes = this.generateGeodes(level);
+    this.locks = this.generateLocks();
     this.portal = {
       x: this.width - 55,
       y: this.height / 2,
       radius: 22,
       active: false,
     };
+  }
+
+  generateLocks() {
+    return [
+      {
+        element: "Red",
+        color: "#ff3b5c",
+        x: 310,
+        y: 130,
+        radius: 18,
+        absorption: 0,
+        requiredTime: 1.5,
+        unlocked: false,
+      },
+      {
+        element: "Amber",
+        color: "#ffb830",
+        x: 560,
+        y: 340,
+        radius: 18,
+        absorption: 0,
+        requiredTime: 1.5,
+        unlocked: false,
+      },
+      {
+        element: "Cyan",
+        color: "#4deeea",
+        x: 750,
+        y: 220,
+        radius: 18,
+        absorption: 0,
+        requiredTime: 1.5,
+        unlocked: false,
+      },
+    ];
   }
 
   generateMotes(count) {
@@ -163,7 +200,49 @@ export class World {
       if (m.x < -10) m.x = this.width + 10;
       if (m.x > this.width + 10) m.x = -10;
     }
-    this.portal.active = this.geodes.every((g) => g.collected);
+    this.portal.active =
+      this.geodes.every((g) => g.collected) &&
+      this.locks.every((l) => l.unlocked);
+  }
+
+  updateLocks(dt, player) {
+    const bands = player.getSpectroscopeBands();
+    let unlockedNow = 0;
+
+    for (const lock of this.locks) {
+      if (lock.unlocked) continue;
+      const matchingBand = bands.find((b) => b.name === lock.element);
+      const hit =
+        matchingBand &&
+        this.pointToSegmentDist(
+          lock.x,
+          lock.y,
+          matchingBand.x1,
+          matchingBand.y1,
+          matchingBand.x2,
+          matchingBand.y2
+        ) <= lock.radius + 6;
+
+      if (hit) {
+        lock.absorption = Math.min(lock.requiredTime, lock.absorption + dt);
+        if (lock.absorption >= lock.requiredTime) {
+          lock.unlocked = true;
+          unlockedNow++;
+        }
+      } else {
+        lock.absorption = Math.max(0, lock.absorption - dt * 0.4);
+      }
+    }
+    return unlockedNow;
+  }
+
+  pointToSegmentDist(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   }
 
   scanGeodes(player) {
@@ -194,6 +273,7 @@ export class World {
     this.drawMotes(ctx);
     this.drawCaveWalls(ctx);
     this.drawQuartzClusters(ctx);
+    this.drawLocks(ctx);
 
     // Geodes
     for (const g of this.geodes) {
@@ -360,6 +440,45 @@ export class World {
         ctx.stroke();
         ctx.restore();
       }
+      ctx.restore();
+    }
+  }
+
+  drawLocks(ctx) {
+    for (const lock of this.locks) {
+      const progress = lock.absorption / lock.requiredTime;
+      ctx.save();
+
+      // Outer ring
+      ctx.beginPath();
+      ctx.arc(lock.x, lock.y, lock.radius, 0, Math.PI * 2);
+      ctx.fillStyle = lock.unlocked ? `${lock.color}44` : "rgba(11, 13, 23, 0.8)";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = lock.unlocked ? lock.color : "rgba(147, 161, 209, 0.45)";
+      ctx.stroke();
+
+      // Absorption progress arc
+      if (!lock.unlocked && progress > 0) {
+        ctx.beginPath();
+        ctx.arc(
+          lock.x,
+          lock.y,
+          lock.radius + 4,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * progress
+        );
+        ctx.strokeStyle = lock.color;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+      }
+
+      // Inner elemental core
+      ctx.beginPath();
+      ctx.arc(lock.x, lock.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = lock.color;
+      ctx.globalAlpha = lock.unlocked ? 1 : 0.65;
+      ctx.fill();
       ctx.restore();
     }
   }
