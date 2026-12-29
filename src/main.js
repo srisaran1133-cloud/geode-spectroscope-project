@@ -66,7 +66,13 @@ function togglePause() {
 
 startBtn.addEventListener("click", () => {
   if (state === "victory") {
-    world.loadLevel(world.level + 1);
+    if (world.level >= 3) {
+      score = 0;
+      player.health = player.maxHealth;
+      world.loadLevel(1);
+    } else {
+      world.loadLevel(world.level + 1);
+    }
     player.reset(60, canvas.height / 2);
   } else if (state === "gameover") {
     player.health = player.maxHealth;
@@ -162,13 +168,22 @@ function loop(timestamp) {
   if (world.isPlayerAtPortal(player)) {
     playPortal();
     state = "victory";
-    const nextLevel = world.level + 1;
-    setOverlay(
-      true,
-      `Cavern ${world.level} Cleared!`,
-      `Elemental gates unlocked and all geodes resonated. Ready for Cavern ${nextLevel}?`,
-      `Next: Cavern ${nextLevel}`
-    );
+    if (world.level >= 3) {
+      setOverlay(
+        true,
+        "Grand Victory!",
+        `You mastered the Geode Spectroscope and conquered the final cavern with ${player.health} HP remaining!`,
+        "Play Again"
+      );
+    } else {
+      const nextLevel = world.level + 1;
+      setOverlay(
+        true,
+        `Cavern ${world.level} Cleared!`,
+        `Elemental gates unlocked and all geodes resonated. Ready for Cavern ${nextLevel}?`,
+        `Next: Cavern ${nextLevel}`
+      );
+    }
     updateHud();
     return;
   }

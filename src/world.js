@@ -40,6 +40,13 @@ export class World {
   }
 
   generateLocks(level) {
+    if (level >= 3) {
+      return [
+        { element: "Red", color: "#ff3b5c", x: 245, y: 115, radius: 18, absorption: 0, requiredTime: 2.0, unlocked: false },
+        { element: "Amber", color: "#ffb830", x: 560, y: 270, radius: 18, absorption: 0, requiredTime: 2.0, unlocked: false },
+        { element: "Cyan", color: "#4deeea", x: 590, y: 445, radius: 18, absorption: 0, requiredTime: 2.0, unlocked: false },
+      ];
+    }
     if (level >= 2) {
       return [
         {
@@ -118,38 +125,26 @@ export class World {
 
   generateMovingShards(level) {
     const speed = 110 + level * 20;
-    return [
+    const shards = [
       // Horizontal patrolling shard
-      {
-        x: 220,
-        y: 230,
-        vx: speed,
-        vy: 0,
-        radius: 13,
-        color: "#ff5577",
-        phase: 0,
-      },
+      { x: 220, y: 230, vx: speed, vy: 0, radius: 13, color: "#ff5577", phase: 0 },
       // Vertical patrolling shard
-      {
-        x: 560,
-        y: 120,
-        vx: 0,
-        vy: speed,
-        radius: 13,
-        color: "#b76cfd",
-        phase: 1.5,
-      },
+      { x: 560, y: 120, vx: 0, vy: speed, radius: 13, color: "#b76cfd", phase: 1.5 },
       // Second vertical patrolling shard
-      {
-        x: 780,
-        y: 420,
-        vx: 0,
-        vy: -speed,
-        radius: 13,
-        color: "#4deeea",
-        phase: 3.0,
-      },
+      { x: 780, y: 420, vx: 0, vy: -speed, radius: 13, color: "#4deeea", phase: 3.0 },
     ];
+    if (level >= 3) {
+      shards.push({
+        x: 420,
+        y: 410,
+        vx: -speed * 1.1,
+        vy: 0,
+        radius: 14,
+        color: "#ffb830",
+        phase: 2.2,
+      });
+    }
+    return shards;
   }
 
   updateShards(dt) {
