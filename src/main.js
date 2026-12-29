@@ -19,7 +19,7 @@ const world = new World(canvas.width, canvas.height);
 const player = new Player(60, canvas.height / 2);
 const keys = new Set();
 
-let state = "menu"; // "menu" | "playing" | "paused"
+let state = "menu"; // "menu" | "playing" | "paused" | "victory"
 let score = 0;
 let lastTime = 0;
 
@@ -58,7 +58,13 @@ function togglePause() {
   }
 }
 
-startBtn.addEventListener("click", startGame);
+startBtn.addEventListener("click", () => {
+  if (state === "victory") {
+    world.loadLevel(world.level + 1);
+    player.reset(60, canvas.height / 2);
+  }
+  startGame();
+});
 
 window.addEventListener("keydown", (e) => {
   keys.add(e.code);
@@ -121,8 +127,16 @@ function loop(timestamp) {
 
   if (world.isPlayerAtPortal(player)) {
     playPortal();
-    world.loadLevel(world.level + 1);
-    player.reset(60, canvas.height / 2);
+    state = "victory";
+    const nextLevel = world.level + 1;
+    setOverlay(
+      true,
+      `Cavern ${world.level} Cleared!`,
+      `Elemental gates unlocked and all geodes resonated. Ready for Cavern ${nextLevel}?`,
+      `Next: Cavern ${nextLevel}`
+    );
+    updateHud();
+    return;
   }
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
