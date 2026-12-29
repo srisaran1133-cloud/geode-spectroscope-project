@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geode Spectroscope — 2D Adventure</title>
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="game-container">
+    <header id="hud">
+      <div class="hud-item">
+        <span class="hud-label">Cavern</span>
+        <span id="hud-level" class="hud-value">1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Geodes</span>
+        <span id="hud-geodes" class="hud-value">0 / 0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Score</span>
+        <span id="hud-score" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">Spectroscope</span>
+        <span id="hud-scan" class="hud-value">Ready</span>
+      </div>
+    </header>
+
+    <canvas id="game-canvas" width="900" height="560"></canvas>
+
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <h1 id="overlay-title">Geode Spectroscope</h1>
+        <p id="overlay-subtitle">
+          Explore the cavern, scan glowing geodes with your spectroscope, and reach the portal.
+        </p>
+        <ul class="controls-list">
+          <li><strong>Move:</strong> W A S D or Arrow Keys</li>
+          <li><strong>Scan:</strong> Space or Left Click</li>
+          <li><strong>Pause:</strong> P or Esc</li>
+        </ul>
+        <button id="start-btn" type="button">Start Adventure</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

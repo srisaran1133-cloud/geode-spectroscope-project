@@ -1,0 +1,111 @@
+import { Player } from "./player.js";
+import { World } from "./world.js";
+import { playScan, playCollect, playPortal } from "./audio.js";
+
+const canvas = document.getElementById("game-canvas");
+const ctx = canvas.getContext("2d");
+
+const hudLevel = document.getElementById("hud-level");
+const hudGeodes = document.getElementById("hud-geodes");
+const hudScore = document.getElementById("hud-score");
+const hudScan = document.getElementById("hud-scan");
+
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlay-title");
+const overlaySubtitle = document.getElementById("overlay-subtitle");
+const startBtn = document.getElementById("start-btn");
+
+const world = new World(canvas.width, canvas.height);
+const player = new Player(60, canvas.height / 2);
+const keys = new Set();
+
+let state = "menu"; // "menu" | "playing" | "paused"
+let score = 0;
+let lastTime = 0;
+
+function updateHud() {
+  const collected = world.geodes.filter((g) => g.collected).length;
+  hudLevel.textContent = world.level;
+  hudGeodes.textContent = `${collected} / ${world.geodes.length}`;
+  hudScore.textContent = score;
+  hudScan.textContent = player.scanCooldown > 0 ? "Recharging" : "Ready";
+}
+
+function setOverlay(visible, title = "", subtitle = "", btnText = "Resume") {
+  overlay.classList.toggle("hidden", !visible);
+  if (visible) {
+    overlayTitle.textContent = title;
+    overlaySubtitle.textContent = subtitle;
+    startBtn.textContent = btnText;
+  }
+}
+
+function startGame() {
+  state = "playing";
+  setOverlay(false);
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function togglePause() {
+  if (state === "playing") {
+    state = "paused";
+    setOverlay(true, "Paused", "Take a breather in the cavern.", "Resume");
+  } else if (state === "paused") {
+    startGame();
+  }
+}
+
+startBtn.addEventListener("click", startGame);
+
+window.addEventListener("keydown", (e) => {
+  keys.add(e.code);
+
+  if (e.code === "Space" && state === "playing") {
+    e.preventDefault();
+    if (player.triggerScan()) playScan();
+  } else if (e.code === "KeyP" || e.code === "Escape") {
+    togglePause();
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  keys.delete(e.code);
+});
+
+canvas.addEventListener("mousedown", () => {
+  if (state === "playing" && player.triggerScan()) {
+    playScan();
+  }
+});
+
+function loop(timestamp) {
+  if (state !== "playing") return;
+
+  const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+  lastTime = timestamp;
+
+  player.update(dt, keys, { width: canvas.width, height: canvas.height }, world.walls);
+  world.update(dt);
+
+  const earned = world.scanGeodes(player);
+  if (earned > 0) {
+    score += earned;
+    playCollect();
+  }
+
+  if (world.isPlayerAtPortal(player)) {
+    playPortal();
+    world.loadLevel(world.level + 1);
+    player.reset(60, canvas.height / 2);
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  world.draw(ctx);
+  player.draw(ctx);
+  updateHud();
+
+  requestAnimationFrame(loop);
+}
+
+updateHud();
