@@ -101,8 +101,8 @@ export class World {
   generateBarriers(level) {
     if (level >= 2) {
       return [
-        { element: "Amber", color: "#ffb830", x: 356, y: 190, w: 16, h: 90, open: false },
-        { element: "Cyan", color: "#4deeea", x: 706, y: 230, w: 16, h: 100, open: false },
+        { element: "Amber", color: "#ffb830", x: 356, y: 190, w: 16, h: 90, open: false, isFinal: false },
+        { element: "Cyan", color: "#4deeea", x: 706, y: 230, w: 16, h: 100, open: false, isFinal: true },
       ];
     }
     return [
@@ -334,15 +334,20 @@ export class World {
     this.cycleTimer += dt;
     this.activePhase = phases[Math.floor(this.cycleTimer / 2.5) % phases.length];
 
+    const allLocksUnlocked = this.locks.every((l) => l.unlocked);
+
     for (const barrier of this.barriers) {
       const matchingLock = this.locks.find((l) => l.element === barrier.element);
-      const lockReady = matchingLock ? matchingLock.unlocked : true;
+      const lockReady = barrier.isFinal
+        ? allLocksUnlocked
+        : matchingLock
+        ? matchingLock.unlocked
+        : true;
       barrier.open = lockReady && barrier.element === this.activePhase;
     }
 
     this.portal.active =
-      this.geodes.every((g) => g.collected) &&
-      this.locks.every((l) => l.unlocked);
+      this.geodes.every((g) => g.collected) && allLocksUnlocked;
   }
 
   updateLocks(dt, player) {
