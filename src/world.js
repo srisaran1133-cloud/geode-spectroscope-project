@@ -294,6 +294,9 @@ export class World {
     this.drawBarriers(ctx);
     this.drawQuartzClusters(ctx);
     this.drawLocks(ctx);
+    if (this.level === 1 && this.locks.some((l) => !l.unlocked)) {
+      this.drawIntroHint(ctx);
+    }
 
     // Geodes
     for (const g of this.geodes) {
@@ -521,5 +524,18 @@ export class World {
       }
       ctx.restore();
     }
+  }
+
+  drawIntroHint(ctx) {
+    ctx.save();
+    ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(230, 236, 255, 0.85)";
+    ctx.fillText(
+      "Intro Puzzle: Align the two spectroscope nodes (Mouse or Q/E) to match Red, Amber & Cyan locks",
+      this.width / 2,
+      this.height - 22
+    );
+    ctx.restore();
   }
 }
