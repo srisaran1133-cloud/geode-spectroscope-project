@@ -23,10 +23,10 @@ export class World {
   loadLevel(level) {
     this.level = level;
     this.walls = this.generateWalls(level);
-    this.crystals = this.generateQuartzClusters();
+    this.crystals = this.generateQuartzClusters(level);
     this.geodes = this.generateGeodes(level);
-    this.locks = this.generateLocks();
-    this.barriers = this.generateBarriers();
+    this.locks = this.generateLocks(level);
+    this.barriers = this.generateBarriers(level);
     this.portal = {
       x: this.width - 55,
       y: this.height / 2,
@@ -35,7 +35,31 @@ export class World {
     };
   }
 
-  generateLocks() {
+  generateLocks(level) {
+    if (level >= 2) {
+      return [
+        {
+          element: "Amber",
+          color: "#ffb830",
+          x: 245,
+          y: 115,
+          radius: 18,
+          absorption: 0,
+          requiredTime: 1.8,
+          unlocked: false,
+        },
+        {
+          element: "Cyan",
+          color: "#4deeea",
+          x: 590,
+          y: 445,
+          radius: 18,
+          absorption: 0,
+          requiredTime: 1.8,
+          unlocked: false,
+        },
+      ];
+    }
     return [
       {
         element: "Red",
@@ -70,7 +94,13 @@ export class World {
     ];
   }
 
-  generateBarriers() {
+  generateBarriers(level) {
+    if (level >= 2) {
+      return [
+        { element: "Amber", color: "#ffb830", x: 356, y: 190, w: 16, h: 90, open: false },
+        { element: "Cyan", color: "#4deeea", x: 706, y: 230, w: 16, h: 100, open: false },
+      ];
+    }
     return [
       { element: "Red", color: "#ff3b5c", x: 206, y: 290, w: 16, h: 170, open: false },
       { element: "Amber", color: "#ffb830", x: 446, y: 70, w: 16, h: 190, open: false },
@@ -98,7 +128,7 @@ export class World {
     return motes;
   }
 
-  generateQuartzClusters() {
+  generateQuartzClusters(level = 1) {
     const palette = [
       { base: "#9be7ff", tip: "#ffffff", glow: "rgba(155, 231, 255, 0.35)" },
       { base: "#d6a4ff", tip: "#fff0ff", glow: "rgba(214, 164, 255, 0.35)" },
@@ -118,6 +148,15 @@ export class World {
       { x: 454, y: 460, angle: 1.57 },
       { x: 674, y: 92, angle: -1.57 },
     ];
+
+    if (level >= 2) {
+      anchors.push(
+        { x: 165, y: 210, angle: 0 },
+        { x: 364, y: 150, angle: -1.57 },
+        { x: 520, y: 280, angle: 3.14 },
+        { x: 714, y: 370, angle: 1.57 }
+      );
+    }
 
     return anchors.map((a, idx) => {
       const style = palette[idx % palette.length];
@@ -142,18 +181,29 @@ export class World {
   }
 
   generateWalls(level) {
-    const walls = [
+    if (level >= 2) {
+      return [
+        // Narrow entrance corridor & crystal formations
+        { x: 140, y: 40, w: 28, h: 190 },
+        { x: 140, y: 310, w: 28, h: 210 },
+        { x: 260, y: 170, w: 120, h: 26 },
+        { x: 350, y: 40, w: 28, h: 150 },
+        { x: 350, y: 280, w: 28, h: 200 },
+        // Mid-cavern narrow S-bend
+        { x: 480, y: 110, w: 28, h: 260 },
+        { x: 508, y: 110, w: 120, h: 26 },
+        { x: 508, y: 344, w: 120, h: 26 },
+        // Final gate approach
+        { x: 700, y: 40, w: 28, h: 190 },
+        { x: 700, y: 330, w: 28, h: 190 },
+      ];
+    }
+
+    return [
       { x: 200, y: 110, w: 28, h: 180 },
       { x: 440, y: 260, w: 28, h: 200 },
       { x: 660, y: 90, w: 28, h: 190 },
     ];
-    if (level > 1) {
-      walls.push({ x: 320, y: 360, w: 120, h: 26 });
-    }
-    if (level > 2) {
-      walls.push({ x: 540, y: 140, w: 120, h: 26 });
-    }
-    return walls;
   }
 
   generateGeodes(level) {
