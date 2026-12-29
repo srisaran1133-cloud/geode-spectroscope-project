@@ -14,6 +14,7 @@ export class World {
     this.geodes = [];
     this.locks = [];
     this.barriers = [];
+    this.shards = [];
     this.crystals = [];
     this.motes = this.generateMotes(42);
     this.portal = { x: width - 60, y: height / 2, radius: 22, active: false };
@@ -27,6 +28,7 @@ export class World {
     this.geodes = this.generateGeodes(level);
     this.locks = this.generateLocks(level);
     this.barriers = this.generateBarriers(level);
+    this.shards = this.generateMovingShards(level);
     this.portal = {
       x: this.width - 55,
       y: this.height / 2,
@@ -110,6 +112,66 @@ export class World {
 
   getSolidObstacles() {
     return this.walls.concat(this.barriers.filter((b) => !b.open));
+  }
+
+  generateMovingShards(level) {
+    const speed = 110 + level * 20;
+    return [
+      // Horizontal patrolling shard
+      {
+        x: 220,
+        y: 230,
+        vx: speed,
+        vy: 0,
+        radius: 13,
+        color: "#ff5577",
+        phase: 0,
+      },
+      // Vertical patrolling shard
+      {
+        x: 560,
+        y: 120,
+        vx: 0,
+        vy: speed,
+        radius: 13,
+        color: "#b76cfd",
+        phase: 1.5,
+      },
+      // Second vertical patrolling shard
+      {
+        x: 780,
+        y: 420,
+        vx: 0,
+        vy: -speed,
+        radius: 13,
+        color: "#4deeea",
+        phase: 3.0,
+      },
+    ];
+  }
+
+  updateShards(dt) {
+    const margin = 28;
+    for (const s of this.shards) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.phase += dt * 4;
+
+      if (s.x < margin || s.x > this.width - margin) {
+        s.vx *= -1;
+        s.x = Math.max(margin, Math.min(this.width - margin, s.x));
+      }
+      if (s.y < margin || s.y > this.height - margin) {
+        s.vy *= -1;
+        s.y = Math.max(margin, Math.min(this.height - margin, s.y));
+      }
+    }
+  }
+
+  checkShardCollision(player) {
+    return this.shards.some(
+      (s) => Math.hypot(player.x - s.x, player.y - s.y) < player.radius + s.radius - 2
+    );
   }
 
   generateMotes(count) {
@@ -264,6 +326,8 @@ export class World {
       if (m.x < -10) m.x = this.width + 10;
       if (m.x > this.width + 10) m.x = -10;
     }
+    this.updateShards(dt);
+
     for (const barrier of this.barriers) {
       const matchingLock = this.locks.find((l) => l.element === barrier.element);
       barrier.open = Boolean(matchingLock && matchingLock.unlocked);
@@ -343,6 +407,7 @@ export class World {
     this.drawCaveWalls(ctx);
     this.drawBarriers(ctx);
     this.drawQuartzClusters(ctx);
+    this.drawShards(ctx);
     this.drawLocks(ctx);
     if (this.level === 1 && this.locks.some((l) => !l.unlocked)) {
       this.drawIntroHint(ctx);
@@ -587,5 +652,30 @@ export class World {
       this.height - 22
     );
     ctx.restore();
+  }
+
+  drawShards(ctx) {
+    for (const s of this.shards) {
+      const pulse = 1 + 0.15 * Math.sin(s.phase);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.phase * 0.5);
+
+      const r = s.radius * pulse;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.3);
+      ctx.lineTo(r * 0.85, 0);
+      ctx.lineTo(0, r * 1.3);
+      ctx.lineTo(-r * 0.85, 0);
+      ctx.closePath();
+
+      ctx.fillStyle = s.color;
+      ctx.globalAlpha = 0.85;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }

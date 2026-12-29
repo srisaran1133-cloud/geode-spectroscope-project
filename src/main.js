@@ -113,6 +113,11 @@ function loop(timestamp) {
   );
   world.update(dt);
 
+  if (world.checkShardCollision(player)) {
+    playScan();
+    player.reset(60, canvas.height / 2);
+  }
+
   const unlockedLocks = world.updateLocks(dt, player);
   if (unlockedLocks > 0) {
     score += unlockedLocks * 250;
