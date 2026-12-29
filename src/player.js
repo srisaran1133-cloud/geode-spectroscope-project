@@ -9,6 +9,11 @@ export class Player {
     this.isScanning = false;
     this.scanCooldown = 0;
 
+    // Health & invulnerability
+    this.maxHealth = 100;
+    this.health = 100;
+    this.invulnTimer = 0;
+
     // Multi-node quartz facet spectroscope
     this.aimAngle = 0;
     this.nodeDistance = 44;
@@ -23,6 +28,14 @@ export class Player {
     this.scanRadius = 0;
     this.isScanning = false;
     this.scanCooldown = 0;
+    this.invulnTimer = 0;
+  }
+
+  takeDamage(amount) {
+    if (this.invulnTimer > 0) return false;
+    this.health = Math.max(0, this.health - amount);
+    this.invulnTimer = 1.0;
+    return true;
   }
 
   setAim(targetX, targetY) {
@@ -148,6 +161,10 @@ export class Player {
     if (keys.has("KeyZ")) this.adjustDispersion(-0.8 * dt);
     if (keys.has("KeyX")) this.adjustDispersion(0.8 * dt);
 
+    if (this.invulnTimer > 0) {
+      this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    }
+
     if (this.scanCooldown > 0) {
       this.scanCooldown = Math.max(0, this.scanCooldown - dt);
     }
@@ -195,11 +212,19 @@ export class Player {
       ctx.restore();
     }
 
+    // Health & invulnerability
+    this.maxHealth = 100;
+    this.health = 100;
+    this.invulnTimer = 0;
+
     // Multi-node quartz facet spectroscope
     const { node1, secondary } = this.getNodes();
     this.drawSpectroscope(ctx, node1, secondary);
 
     ctx.save();
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 10) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fillStyle = "#4deeea";

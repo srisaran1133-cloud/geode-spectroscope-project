@@ -8,6 +8,7 @@ const ctx = canvas.getContext("2d");
 const hudLevel = document.getElementById("hud-level");
 const hudGeodes = document.getElementById("hud-geodes");
 const hudScore = document.getElementById("hud-score");
+const hudHealth = document.getElementById("hud-health");
 const hudScan = document.getElementById("hud-scan");
 
 const overlay = document.getElementById("overlay");
@@ -29,6 +30,7 @@ function updateHud() {
   hudLevel.textContent = world.level;
   hudGeodes.textContent = `${collected} / ${world.geodes.length}`;
   hudScore.textContent = score;
+  hudHealth.textContent = player.health;
   hudScan.textContent =
     player.scanCooldown > 0 ? `Recharging (${deg}°)` : `Dispersion ${deg}°`;
 }
@@ -61,6 +63,10 @@ function togglePause() {
 startBtn.addEventListener("click", () => {
   if (state === "victory") {
     world.loadLevel(world.level + 1);
+    player.reset(60, canvas.height / 2);
+  } else if (state === "gameover") {
+    player.health = player.maxHealth;
+    world.loadLevel(world.level);
     player.reset(60, canvas.height / 2);
   }
   startGame();
@@ -122,9 +128,19 @@ function loop(timestamp) {
   );
   world.update(dt);
 
-  if (world.checkShardCollision(player)) {
+  if (world.checkShardCollision(player) && player.takeDamage(25)) {
     playScan();
-    player.reset(60, canvas.height / 2);
+    if (player.health <= 0) {
+      state = "gameover";
+      setOverlay(
+        true,
+        "Shattered!",
+        "The resonant crystal shards depleted your health.",
+        "Retry Cavern"
+      );
+      updateHud();
+      return;
+    }
   }
 
   const unlockedLocks = world.updateLocks(dt, player);
