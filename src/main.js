@@ -25,10 +25,12 @@ let lastTime = 0;
 
 function updateHud() {
   const collected = world.geodes.filter((g) => g.collected).length;
+  const deg = Math.round((player.dispersionAngle * 180) / Math.PI);
   hudLevel.textContent = world.level;
   hudGeodes.textContent = `${collected} / ${world.geodes.length}`;
   hudScore.textContent = score;
-  hudScan.textContent = player.scanCooldown > 0 ? "Recharging" : "Ready";
+  hudScan.textContent =
+    player.scanCooldown > 0 ? `Recharging (${deg}°)` : `Dispersion ${deg}°`;
 }
 
 function setOverlay(visible, title = "", subtitle = "", btnText = "Resume") {
@@ -71,6 +73,13 @@ window.addEventListener("keydown", (e) => {
 
 window.addEventListener("keyup", (e) => {
   keys.delete(e.code);
+});
+
+canvas.addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+  player.setAim(mouseX, mouseY);
 });
 
 canvas.addEventListener("mousedown", () => {

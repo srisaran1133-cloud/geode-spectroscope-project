@@ -8,6 +8,11 @@ export class Player {
     this.maxScanRadius = 95;
     this.isScanning = false;
     this.scanCooldown = 0;
+
+    // Two-node quartz facet spectroscope
+    this.aimAngle = 0;
+    this.nodeDistance = 42;
+    this.dispersionAngle = 0.45; // radians (~26 deg)
   }
 
   reset(x, y) {
@@ -16,6 +21,24 @@ export class Player {
     this.scanRadius = 0;
     this.isScanning = false;
     this.scanCooldown = 0;
+  }
+
+  setAim(targetX, targetY) {
+    const dx = targetX - this.x;
+    const dy = targetY - this.y;
+    this.aimAngle = Math.atan2(dy, dx);
+    const dist = Math.hypot(dx, dy);
+    // Closer cursor = wider light dispersion; farther = tighter beam
+    this.dispersionAngle = Math.max(0.15, Math.min(0.95, 65 / Math.max(dist, 50)));
+  }
+
+  getNodes() {
+    const node1 = { x: this.x, y: this.y };
+    const node2 = {
+      x: this.x + Math.cos(this.aimAngle) * this.nodeDistance,
+      y: this.y + Math.sin(this.aimAngle) * this.nodeDistance,
+    };
+    return { node1, node2 };
   }
 
   triggerScan() {
@@ -100,6 +123,10 @@ export class Player {
       ctx.restore();
     }
 
+    // Two-node quartz facet spectroscope
+    const { node1, node2 } = this.getNodes();
+    this.drawSpectroscope(ctx, node1, node2);
+
     ctx.save();
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
@@ -109,11 +136,63 @@ export class Player {
     ctx.strokeStyle = "#ffffff";
     ctx.stroke();
 
-    // Spectroscope lens indicator
+    // Primary quartz facet node (Node 1)
+    this.drawCrystalNode(ctx, node1.x, node1.y, 7, "#b76cfd");
+    ctx.restore();
+  }
+
+  drawCrystalNode(ctx, x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(this.aimAngle);
     ctx.beginPath();
-    ctx.arc(this.x, this.y, 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#b76cfd";
+    ctx.moveTo(size, 0);
+    ctx.lineTo(0, size * 0.7);
+    ctx.lineTo(-size, 0);
+    ctx.lineTo(0, -size * 0.7);
+    ctx.closePath();
+    ctx.fillStyle = color;
     ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawSpectroscope(ctx, node1, node2) {
+    const spectrum = ["#b76cfd", "#4deeea", "#50fa7b", "#ff5577"];
+    const rayLength = this.isScanning ? 140 : 85;
+    const alpha = this.isScanning ? 0.55 : 0.22;
+
+    ctx.save();
+    // Connecting beam between Node 1 and Node 2
+    ctx.beginPath();
+    ctx.moveTo(node1.x, node1.y);
+    ctx.lineTo(node2.x, node2.y);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dispersed light rays from Node 2
+    const count = spectrum.length;
+    for (let i = 0; i < count; i++) {
+      const offset = (i / (count - 1) - 0.5) * this.dispersionAngle;
+      const angle = this.aimAngle + offset;
+      const endX = node2.x + Math.cos(angle) * rayLength;
+      const endY = node2.y + Math.sin(angle) * rayLength;
+
+      ctx.beginPath();
+      ctx.moveTo(node2.x, node2.y);
+      ctx.lineTo(endX, endY);
+      ctx.strokeStyle = spectrum[i];
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = this.isScanning ? 3.5 : 2;
+      ctx.stroke();
+    }
+
+    // Secondary quartz facet node (Node 2)
+    ctx.globalAlpha = 1;
+    this.drawCrystalNode(ctx, node2.x, node2.y, 8, "#9be7ff");
     ctx.restore();
   }
 }
