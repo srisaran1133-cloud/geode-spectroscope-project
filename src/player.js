@@ -43,33 +43,53 @@ export class Player {
 
   getNodes() {
     const node1 = { x: this.x, y: this.y };
-    const node2 = {
-      x: this.x + Math.cos(this.aimAngle) * this.nodeDistance,
-      y: this.y + Math.sin(this.aimAngle) * this.nodeDistance,
+    const spread = 0.28;
+    const node2A = {
+      x: this.x + Math.cos(this.aimAngle - spread) * this.nodeDistance,
+      y: this.y + Math.sin(this.aimAngle - spread) * this.nodeDistance,
+      angle: this.aimAngle - spread,
     };
-    return { node1, node2 };
+    const node2B = {
+      x: this.x + Math.cos(this.aimAngle + spread) * this.nodeDistance,
+      y: this.y + Math.sin(this.aimAngle + spread) * this.nodeDistance,
+      angle: this.aimAngle + spread,
+    };
+    return { node1, node2A, node2B };
   }
 
   getSpectroscopeBands() {
-    const { node2 } = this.getNodes();
-    const bands = [
+    const { node2A, node2B } = this.getNodes();
+    const rayLength = this.isScanning ? 160 : 105;
+
+    const patternA = [
       { name: "Red", color: "#ff3b5c" },
       { name: "Amber", color: "#ffb830" },
-      { name: "Cyan", color: "#4deeea" },
+      { name: "Gold", color: "#ffe66d" },
     ];
-    const rayLength = this.isScanning ? 160 : 105;
-    return bands.map((band, i) => {
-      const offset = (i / (bands.length - 1) - 0.5) * this.dispersionAngle;
-      const angle = this.aimAngle + offset;
-      return {
-        name: band.name,
-        color: band.color,
-        x1: node2.x,
-        y1: node2.y,
-        x2: node2.x + Math.cos(angle) * rayLength,
-        y2: node2.y + Math.sin(angle) * rayLength,
-      };
-    });
+    const patternB = [
+      { name: "Cyan", color: "#4deeea" },
+      { name: "Violet", color: "#b76cfd" },
+      { name: "Emerald", color: "#50fa7b" },
+    ];
+
+    const buildRays = (origin, baseAngle, pattern) =>
+      pattern.map((band, i) => {
+        const offset = (i / (pattern.length - 1) - 0.5) * this.dispersionAngle;
+        const angle = baseAngle + offset;
+        return {
+          name: band.name,
+          color: band.color,
+          x1: origin.x,
+          y1: origin.y,
+          x2: origin.x + Math.cos(angle) * rayLength,
+          y2: origin.y + Math.sin(angle) * rayLength,
+        };
+      });
+
+    return [
+      ...buildRays(node2A, node2A.angle, patternA),
+      ...buildRays(node2B, node2B.angle, patternB),
+    ];
   }
 
   triggerScan() {
@@ -159,9 +179,9 @@ export class Player {
       ctx.restore();
     }
 
-    // Two-node quartz facet spectroscope
-    const { node1, node2 } = this.getNodes();
-    this.drawSpectroscope(ctx, node1, node2);
+    // Multi-node quartz facet spectroscope
+    const { node1, node2A, node2B } = this.getNodes();
+    this.drawSpectroscope(ctx, node1, node2A, node2B);
 
     ctx.save();
     ctx.beginPath();
@@ -195,54 +215,44 @@ export class Player {
     ctx.restore();
   }
 
-  drawSpectroscope(ctx, node1, node2) {
-    const bands = [
-      { name: "Red", color: "#ff3b5c" },
-      { name: "Amber", color: "#ffb830" },
-      { name: "Cyan", color: "#4deeea" },
-    ];
-    const rayLength = this.isScanning ? 160 : 105;
+  drawSpectroscope(ctx, node1, node2A, node2B) {
     const alpha = this.isScanning ? 0.65 : 0.3;
+    const bands = this.getSpectroscopeBands();
 
     ctx.save();
-    // White light beam from Node 1 into Node 2
-    ctx.beginPath();
-    ctx.moveTo(node1.x, node1.y);
-    ctx.lineTo(node2.x, node2.y);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Dispersed Red, Amber, and Cyan color bands from Node 2
-    const count = bands.length;
-    for (let i = 0; i < count; i++) {
-      const offset = (i / (count - 1) - 0.5) * this.dispersionAngle;
-      const angle = this.aimAngle + offset;
-      const endX = node2.x + Math.cos(angle) * rayLength;
-      const endY = node2.y + Math.sin(angle) * rayLength;
-
-      // Soft outer band glow
+    // White light beams from Node 1 into Node 2A and Node 2B
+    for (const target of [node2A, node2B]) {
       ctx.beginPath();
-      ctx.moveTo(node2.x, node2.y);
-      ctx.lineTo(endX, endY);
-      ctx.strokeStyle = bands[i].color;
-      ctx.globalAlpha = alpha * 0.45;
-      ctx.lineWidth = this.isScanning ? 10 : 6;
-      ctx.stroke();
-
-      // Bright core band
-      ctx.beginPath();
-      ctx.moveTo(node2.x, node2.y);
-      ctx.lineTo(endX, endY);
-      ctx.strokeStyle = bands[i].color;
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = this.isScanning ? 3.5 : 2.2;
+      ctx.moveTo(node1.x, node1.y);
+      ctx.lineTo(target.x, target.y);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
     }
 
-    // Secondary quartz facet node (Node 2)
+    // Dispersed color patterns from both quartz facet nodes
+    for (const ray of bands) {
+      ctx.beginPath();
+      ctx.moveTo(ray.x1, ray.y1);
+      ctx.lineTo(ray.x2, ray.y2);
+      ctx.strokeStyle = ray.color;
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.lineWidth = this.isScanning ? 9 : 5.5;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(ray.x1, ray.y1);
+      ctx.lineTo(ray.x2, ray.y2);
+      ctx.strokeStyle = ray.color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = this.isScanning ? 3.2 : 2;
+      ctx.stroke();
+    }
+
+    // Secondary quartz facet nodes (Node 2A & Node 2B)
     ctx.globalAlpha = 1;
-    this.drawCrystalNode(ctx, node2.x, node2.y, 8, "#9be7ff");
+    this.drawCrystalNode(ctx, node2A.x, node2A.y, 8, "#ffb830");
+    this.drawCrystalNode(ctx, node2B.x, node2B.y, 8, "#4deeea");
     ctx.restore();
   }
 }
