@@ -43,3 +43,12 @@ export function playPortal() {
   setTimeout(() => playTone(660, 0.18, "sine", 0.08), 90);
   setTimeout(() => playTone(990, 0.25, "sine", 0.08), 180);
 }
+
+export function playDamage() {
+  playTone(180, 0.16, "sawtooth", 0.08);
+}
+
+export function playGameOver() {
+  playTone(220, 0.18, "sawtooth", 0.08);
+  setTimeout(() => playTone(150, 0.28, "sawtooth", 0.08), 140);
+}

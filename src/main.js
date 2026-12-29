@@ -1,6 +1,6 @@
 import { Player } from "./player.js";
 import { World } from "./world.js";
-import { playScan, playCollect, playPortal } from "./audio.js";
+import { playScan, playCollect, playPortal, playDamage, playGameOver } from "./audio.js";
 
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
@@ -139,8 +139,9 @@ function loop(timestamp) {
   world.update(dt);
 
   if (world.checkShardCollision(player) && player.takeDamage(25)) {
-    playScan();
+    playDamage();
     if (player.health <= 0) {
+      playGameOver();
       state = "gameover";
       setOverlay(
         true,
