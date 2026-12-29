@@ -160,33 +160,47 @@ export class Player {
   }
 
   drawSpectroscope(ctx, node1, node2) {
-    const spectrum = ["#b76cfd", "#4deeea", "#50fa7b", "#ff5577"];
-    const rayLength = this.isScanning ? 140 : 85;
-    const alpha = this.isScanning ? 0.55 : 0.22;
+    const bands = [
+      { name: "Red", color: "#ff3b5c" },
+      { name: "Amber", color: "#ffb830" },
+      { name: "Cyan", color: "#4deeea" },
+    ];
+    const rayLength = this.isScanning ? 160 : 105;
+    const alpha = this.isScanning ? 0.65 : 0.3;
 
     ctx.save();
-    // Connecting beam between Node 1 and Node 2
+    // White light beam from Node 1 into Node 2
     ctx.beginPath();
     ctx.moveTo(node1.x, node1.y);
     ctx.lineTo(node2.x, node2.y);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Dispersed light rays from Node 2
-    const count = spectrum.length;
+    // Dispersed Red, Amber, and Cyan color bands from Node 2
+    const count = bands.length;
     for (let i = 0; i < count; i++) {
       const offset = (i / (count - 1) - 0.5) * this.dispersionAngle;
       const angle = this.aimAngle + offset;
       const endX = node2.x + Math.cos(angle) * rayLength;
       const endY = node2.y + Math.sin(angle) * rayLength;
 
+      // Soft outer band glow
       ctx.beginPath();
       ctx.moveTo(node2.x, node2.y);
       ctx.lineTo(endX, endY);
-      ctx.strokeStyle = spectrum[i];
+      ctx.strokeStyle = bands[i].color;
+      ctx.globalAlpha = alpha * 0.45;
+      ctx.lineWidth = this.isScanning ? 10 : 6;
+      ctx.stroke();
+
+      // Bright core band
+      ctx.beginPath();
+      ctx.moveTo(node2.x, node2.y);
+      ctx.lineTo(endX, endY);
+      ctx.strokeStyle = bands[i].color;
       ctx.globalAlpha = alpha;
-      ctx.lineWidth = this.isScanning ? 3.5 : 2;
+      ctx.lineWidth = this.isScanning ? 3.5 : 2.2;
       ctx.stroke();
     }
 
