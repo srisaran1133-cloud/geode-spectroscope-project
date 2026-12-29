@@ -6,10 +6,11 @@ const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
 const hudLevel = document.getElementById("hud-level");
-const hudGeodes = document.getElementById("hud-geodes");
+const hudEnergy = document.getElementById("hud-energy");
+const hudPhase = document.getElementById("hud-phase");
+const hudLocks = document.getElementById("hud-locks");
 const hudScore = document.getElementById("hud-score");
 const hudHealth = document.getElementById("hud-health");
-const hudScan = document.getElementById("hud-scan");
 
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
@@ -26,13 +27,16 @@ let lastTime = 0;
 
 function updateHud() {
   const collected = world.geodes.filter((g) => g.collected).length;
-  const deg = Math.round((player.dispersionAngle * 180) / Math.PI);
-  hudLevel.textContent = world.level;
-  hudGeodes.textContent = `${collected} / ${world.geodes.length}`;
-  hudScore.textContent = score;
+  const unlockedLocks = world.locks.filter((l) => l.unlocked).length;
+  const phaseColors = { Red: "#ff3b5c", Amber: "#ffb830", Cyan: "#4deeea" };
+
   hudHealth.textContent = player.health;
-  hudScan.textContent =
-    player.scanCooldown > 0 ? `Recharging (${deg}°)` : `Dispersion ${deg}°`;
+  hudLevel.textContent = world.level;
+  hudEnergy.textContent = `${collected} / ${world.geodes.length}`;
+  hudPhase.textContent = world.activePhase;
+  hudPhase.style.color = phaseColors[world.activePhase] || "#4deeea";
+  hudLocks.textContent = `${unlockedLocks} / ${world.locks.length}`;
+  hudScore.textContent = score;
 }
 
 function setOverlay(visible, title = "", subtitle = "", btnText = "Resume") {
