@@ -12,6 +12,8 @@ export class World {
     this.level = 1;
     this.walls = [];
     this.geodes = [];
+    this.crystals = [];
+    this.motes = this.generateMotes(42);
     this.portal = { x: width - 60, y: height / 2, radius: 22, active: false };
     this.loadLevel(1);
   }
@@ -19,6 +21,7 @@ export class World {
   loadLevel(level) {
     this.level = level;
     this.walls = this.generateWalls(level);
+    this.crystals = this.generateQuartzClusters();
     this.geodes = this.generateGeodes(level);
     this.portal = {
       x: this.width - 55,
@@ -26,6 +29,65 @@ export class World {
       radius: 22,
       active: false,
     };
+  }
+
+  generateMotes(count) {
+    const motes = [];
+    for (let i = 0; i < count; i++) {
+      motes.push({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        r: 0.8 + Math.random() * 1.8,
+        vx: (Math.random() - 0.5) * 8,
+        vy: -4 - Math.random() * 10,
+        phase: Math.random() * Math.PI * 2,
+        color: i % 3 === 0 ? "#b76cfd" : i % 3 === 1 ? "#4deeea" : "#ffd6ff",
+      });
+    }
+    return motes;
+  }
+
+  generateQuartzClusters() {
+    const palette = [
+      { base: "#9be7ff", tip: "#ffffff", glow: "rgba(155, 231, 255, 0.35)" },
+      { base: "#d6a4ff", tip: "#fff0ff", glow: "rgba(214, 164, 255, 0.35)" },
+      { base: "#ffb3d9", tip: "#fff5fa", glow: "rgba(255, 179, 217, 0.3)" },
+    ];
+    const anchors = [
+      { x: 45, y: 40, angle: 0.6 },
+      { x: 140, y: 26, angle: 1.5 },
+      { x: 420, y: 22, angle: 1.57 },
+      { x: 760, y: 28, angle: 1.7 },
+      { x: 865, y: 55, angle: 2.4 },
+      { x: 38, y: 515, angle: -0.7 },
+      { x: 260, y: 536, angle: -1.55 },
+      { x: 610, y: 536, angle: -1.6 },
+      { x: 858, y: 510, angle: -2.4 },
+      { x: 214, y: 112, angle: -1.57 },
+      { x: 454, y: 460, angle: 1.57 },
+      { x: 674, y: 92, angle: -1.57 },
+    ];
+
+    return anchors.map((a, idx) => {
+      const style = palette[idx % palette.length];
+      const shards = [];
+      const shardCount = 3 + (idx % 3);
+      for (let i = 0; i < shardCount; i++) {
+        const spread = (i - (shardCount - 1) / 2) * 0.32;
+        shards.push({
+          angle: a.angle + spread,
+          length: 18 + ((idx * 7 + i * 11) % 22),
+          width: 6 + (i % 3) * 2,
+        });
+      }
+      return {
+        x: a.x,
+        y: a.y,
+        style,
+        shards,
+        phase: idx * 0.7,
+      };
+    });
   }
 
   generateWalls(level) {
@@ -87,6 +149,20 @@ export class World {
         g.pulse += dt * 3;
       }
     }
+    for (const c of this.crystals) {
+      c.phase += dt * 2;
+    }
+    for (const m of this.motes) {
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.phase += dt * 2.5;
+      if (m.y < -10) {
+        m.y = this.height + 10;
+        m.x = Math.random() * this.width;
+      }
+      if (m.x < -10) m.x = this.width + 10;
+      if (m.x > this.width + 10) m.x = -10;
+    }
     this.portal.active = this.geodes.every((g) => g.collected);
   }
 
@@ -114,39 +190,15 @@ export class World {
   }
 
   draw(ctx) {
-    // Subtle cavern grid
-    ctx.save();
-    ctx.strokeStyle = "rgba(147, 161, 209, 0.06)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < this.width; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
-      ctx.stroke();
-    }
-    for (let y = 0; y < this.height; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Cavern walls
-    ctx.save();
-    ctx.fillStyle = "#232a4a";
-    ctx.strokeStyle = "#3b4b8a";
-    ctx.lineWidth = 2;
-    for (const w of this.walls) {
-      ctx.fillRect(w.x, w.y, w.w, w.h);
-      ctx.strokeRect(w.x, w.y, w.w, w.h);
-    }
-    ctx.restore();
+    this.drawBackground(ctx);
+    this.drawMotes(ctx);
+    this.drawCaveWalls(ctx);
+    this.drawQuartzClusters(ctx);
 
     // Geodes
     for (const g of this.geodes) {
       if (g.collected) continue;
-      const glow = 3 + Math.sin(g.pulse) * 2;
+      const glow = 4 + Math.sin(g.pulse) * 2.5;
       ctx.save();
       ctx.beginPath();
       ctx.arc(g.x, g.y, g.radius + glow, 0, Math.PI * 2);
@@ -175,5 +227,140 @@ export class World {
     ctx.strokeStyle = this.portal.active ? "#50fa7b" : "#55608a";
     ctx.stroke();
     ctx.restore();
+  }
+
+  drawBackground(ctx) {
+    const bgGrad = ctx.createRadialGradient(
+      this.width * 0.5,
+      this.height * 0.45,
+      40,
+      this.width * 0.5,
+      this.height * 0.5,
+      this.width * 0.72
+    );
+    bgGrad.addColorStop(0, "#1c193d");
+    bgGrad.addColorStop(0.55, "#111329");
+    bgGrad.addColorStop(1, "#070812");
+
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Soft ambient crystal mist glows
+    const mists = [
+      { x: 180, y: 150, r: 170, color: "rgba(183, 108, 253, 0.08)" },
+      { x: 700, y: 400, r: 200, color: "rgba(77, 238, 234, 0.07)" },
+      { x: 460, y: 260, r: 180, color: "rgba(255, 179, 217, 0.05)" },
+    ];
+    for (const mist of mists) {
+      const g = ctx.createRadialGradient(mist.x, mist.y, 10, mist.x, mist.y, mist.r);
+      g.addColorStop(0, mist.color);
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+  }
+
+  drawMotes(ctx) {
+    for (const m of this.motes) {
+      const alpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(m.phase));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawCaveWalls(ctx) {
+    // Outer cavern rock border
+    ctx.save();
+    ctx.strokeStyle = "#1a1f3c";
+    ctx.lineWidth = 22;
+    ctx.strokeRect(0, 0, this.width, this.height);
+    ctx.strokeStyle = "#2d3561";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(11, 11, this.width - 22, this.height - 22);
+
+    // Interior rock pillars with faceted shading
+    for (const w of this.walls) {
+      const grad = ctx.createLinearGradient(w.x, w.y, w.x + w.w, w.y + w.h);
+      grad.addColorStop(0, "#2b325c");
+      grad.addColorStop(0.5, "#1d2240");
+      grad.addColorStop(1, "#12152a");
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+
+      ctx.strokeStyle = "#485494";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+
+      // Subtle rock highlight edge
+      ctx.strokeStyle = "rgba(155, 231, 255, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(w.x + 2, w.y + w.h - 2);
+      ctx.lineTo(w.x + 2, w.y + 2);
+      ctx.lineTo(w.x + w.w - 2, w.y + 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  drawQuartzClusters(ctx) {
+    for (const cluster of this.crystals) {
+      const pulse = 0.75 + 0.25 * Math.sin(cluster.phase);
+
+      // Ambient glow behind cluster
+      ctx.save();
+      const glowGrad = ctx.createRadialGradient(
+        cluster.x,
+        cluster.y,
+        2,
+        cluster.x,
+        cluster.y,
+        36 * pulse
+      );
+      glowGrad.addColorStop(0, cluster.style.glow);
+      glowGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(cluster.x, cluster.y, 36 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (const shard of cluster.shards) {
+        ctx.save();
+        ctx.translate(cluster.x, cluster.y);
+        ctx.rotate(shard.angle);
+
+        const len = shard.length;
+        const hw = shard.width / 2;
+
+        const shardGrad = ctx.createLinearGradient(0, 0, len, 0);
+        shardGrad.addColorStop(0, cluster.style.base);
+        shardGrad.addColorStop(1, cluster.style.tip);
+
+        ctx.beginPath();
+        ctx.moveTo(0, -hw);
+        ctx.lineTo(len * 0.75, -hw * 0.75);
+        ctx.lineTo(len, 0);
+        ctx.lineTo(len * 0.75, hw * 0.75);
+        ctx.lineTo(0, hw);
+        ctx.closePath();
+
+        ctx.fillStyle = shardGrad;
+        ctx.globalAlpha = 0.78 * pulse;
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffffff";
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
   }
 }
