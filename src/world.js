@@ -16,6 +16,8 @@ export class World {
     this.barriers = [];
     this.shards = [];
     this.crystals = [];
+    this.cycleTimer = 0;
+    this.activePhase = "Red";
     this.motes = this.generateMotes(42);
     this.portal = { x: width - 60, y: height / 2, radius: 22, active: false };
     this.loadLevel(1);
@@ -328,9 +330,14 @@ export class World {
     }
     this.updateShards(dt);
 
+    const phases = ["Red", "Amber", "Cyan"];
+    this.cycleTimer += dt;
+    this.activePhase = phases[Math.floor(this.cycleTimer / 2.5) % phases.length];
+
     for (const barrier of this.barriers) {
       const matchingLock = this.locks.find((l) => l.element === barrier.element);
-      barrier.open = Boolean(matchingLock && matchingLock.unlocked);
+      const lockReady = matchingLock ? matchingLock.unlocked : true;
+      barrier.open = lockReady && barrier.element === this.activePhase;
     }
 
     this.portal.active =
@@ -412,6 +419,7 @@ export class World {
     if (this.level === 1 && this.locks.some((l) => !l.unlocked)) {
       this.drawIntroHint(ctx);
     }
+    this.drawPhaseIndicator(ctx);
 
     // Geodes
     for (const g of this.geodes) {
@@ -677,5 +685,15 @@ export class World {
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  drawPhaseIndicator(ctx) {
+    const colors = { Red: "#ff3b5c", Amber: "#ffb830", Cyan: "#4deeea" };
+    ctx.save();
+    ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = "right";
+    ctx.fillStyle = colors[this.activePhase] || "#ffffff";
+    ctx.fillText(`Barrier Phase: ${this.activePhase}`, this.width - 24, 34);
+    ctx.restore();
   }
 }
