@@ -82,6 +82,11 @@ canvas.addEventListener("mousemove", (e) => {
   player.setAim(mouseX, mouseY);
 });
 
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  player.adjustDispersion(e.deltaY > 0 ? 0.06 : -0.06);
+});
+
 canvas.addEventListener("mousedown", () => {
   if (state === "playing" && player.triggerScan()) {
     playScan();

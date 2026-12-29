@@ -32,6 +32,15 @@ export class Player {
     this.dispersionAngle = Math.max(0.15, Math.min(0.95, 65 / Math.max(dist, 50)));
   }
 
+  rotateAim(dir, dt) {
+    const rotateSpeed = 2.4; // radians per second
+    this.aimAngle += dir * rotateSpeed * dt;
+  }
+
+  adjustDispersion(delta) {
+    this.dispersionAngle = Math.max(0.15, Math.min(0.95, this.dispersionAngle + delta));
+  }
+
   getNodes() {
     const node1 = { x: this.x, y: this.y };
     const node2 = {
@@ -97,6 +106,11 @@ export class Player {
     if (!this.collidesWithWalls(this.x, nextY, walls, bounds)) {
       this.y = nextY;
     }
+
+    if (keys.has("KeyQ")) this.rotateAim(-1, dt);
+    if (keys.has("KeyE")) this.rotateAim(1, dt);
+    if (keys.has("KeyZ")) this.adjustDispersion(-0.8 * dt);
+    if (keys.has("KeyX")) this.adjustDispersion(0.8 * dt);
 
     if (this.scanCooldown > 0) {
       this.scanCooldown = Math.max(0, this.scanCooldown - dt);
