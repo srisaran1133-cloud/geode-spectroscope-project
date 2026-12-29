@@ -72,6 +72,15 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Space" && state === "playing") {
     e.preventDefault();
     if (player.triggerScan()) playScan();
+  } else if (e.code === "Digit1") {
+    player.selectNode(0);
+  } else if (e.code === "Digit2") {
+    player.selectNode(1);
+  } else if (e.code === "Digit3") {
+    player.selectNode(2);
+  } else if (e.code === "Tab" && state === "playing") {
+    e.preventDefault();
+    player.cycleNode();
   } else if (e.code === "KeyP" || e.code === "Escape") {
     togglePause();
   }

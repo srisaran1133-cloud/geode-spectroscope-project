@@ -9,10 +9,12 @@ export class Player {
     this.isScanning = false;
     this.scanCooldown = 0;
 
-    // Two-node quartz facet spectroscope
+    // Multi-node quartz facet spectroscope
     this.aimAngle = 0;
-    this.nodeDistance = 42;
+    this.nodeDistance = 44;
     this.dispersionAngle = 0.45; // radians (~26 deg)
+    this.selectedNodeIndex = 0;
+    this.facetOffsets = [-0.35, 0, 0.35];
   }
 
   reset(x, y) {
@@ -34,7 +36,17 @@ export class Player {
 
   rotateAim(dir, dt) {
     const rotateSpeed = 2.4; // radians per second
-    this.aimAngle += dir * rotateSpeed * dt;
+    this.facetOffsets[this.selectedNodeIndex] += dir * rotateSpeed * dt;
+  }
+
+  selectNode(index) {
+    if (index >= 0 && index < this.facetOffsets.length) {
+      this.selectedNodeIndex = index;
+    }
+  }
+
+  cycleNode() {
+    this.selectedNodeIndex = (this.selectedNodeIndex + 1) % this.facetOffsets.length;
   }
 
   adjustDispersion(delta) {
@@ -43,53 +55,57 @@ export class Player {
 
   getNodes() {
     const node1 = { x: this.x, y: this.y };
-    const spread = 0.28;
-    const node2A = {
-      x: this.x + Math.cos(this.aimAngle - spread) * this.nodeDistance,
-      y: this.y + Math.sin(this.aimAngle - spread) * this.nodeDistance,
-      angle: this.aimAngle - spread,
-    };
-    const node2B = {
-      x: this.x + Math.cos(this.aimAngle + spread) * this.nodeDistance,
-      y: this.y + Math.sin(this.aimAngle + spread) * this.nodeDistance,
-      angle: this.aimAngle + spread,
-    };
-    return { node1, node2A, node2B };
+    const secondary = this.facetOffsets.map((offset, idx) => {
+      const angle = this.aimAngle + offset;
+      return {
+        index: idx,
+        x: this.x + Math.cos(angle) * this.nodeDistance,
+        y: this.y + Math.sin(angle) * this.nodeDistance,
+        angle,
+      };
+    });
+    return { node1, secondary };
   }
 
   getSpectroscopeBands() {
-    const { node2A, node2B } = this.getNodes();
+    const { secondary } = this.getNodes();
     const rayLength = this.isScanning ? 160 : 105;
 
-    const patternA = [
-      { name: "Red", color: "#ff3b5c" },
-      { name: "Amber", color: "#ffb830" },
-      { name: "Gold", color: "#ffe66d" },
-    ];
-    const patternB = [
-      { name: "Cyan", color: "#4deeea" },
-      { name: "Violet", color: "#b76cfd" },
-      { name: "Emerald", color: "#50fa7b" },
+    const patterns = [
+      [
+        { name: "Red", color: "#ff3b5c" },
+        { name: "Amber", color: "#ffb830" },
+        { name: "Gold", color: "#ffe66d" },
+      ],
+      [
+        { name: "Cyan", color: "#4deeea" },
+        { name: "Violet", color: "#b76cfd" },
+        { name: "Emerald", color: "#50fa7b" },
+      ],
+      [
+        { name: "Amber", color: "#ffb830" },
+        { name: "Cyan", color: "#4deeea" },
+        { name: "Red", color: "#ff3b5c" },
+      ],
     ];
 
-    const buildRays = (origin, baseAngle, pattern) =>
-      pattern.map((band, i) => {
+    const rays = [];
+    secondary.forEach((node, idx) => {
+      const pattern = patterns[idx % patterns.length];
+      pattern.forEach((band, i) => {
         const offset = (i / (pattern.length - 1) - 0.5) * this.dispersionAngle;
-        const angle = baseAngle + offset;
-        return {
+        const angle = node.angle + offset;
+        rays.push({
           name: band.name,
           color: band.color,
-          x1: origin.x,
-          y1: origin.y,
-          x2: origin.x + Math.cos(angle) * rayLength,
-          y2: origin.y + Math.sin(angle) * rayLength,
-        };
+          x1: node.x,
+          y1: node.y,
+          x2: node.x + Math.cos(angle) * rayLength,
+          y2: node.y + Math.sin(angle) * rayLength,
+        });
       });
-
-    return [
-      ...buildRays(node2A, node2A.angle, patternA),
-      ...buildRays(node2B, node2B.angle, patternB),
-    ];
+    });
+    return rays;
   }
 
   triggerScan() {
@@ -180,8 +196,8 @@ export class Player {
     }
 
     // Multi-node quartz facet spectroscope
-    const { node1, node2A, node2B } = this.getNodes();
-    this.drawSpectroscope(ctx, node1, node2A, node2B);
+    const { node1, secondary } = this.getNodes();
+    this.drawSpectroscope(ctx, node1, secondary);
 
     ctx.save();
     ctx.beginPath();
@@ -215,22 +231,23 @@ export class Player {
     ctx.restore();
   }
 
-  drawSpectroscope(ctx, node1, node2A, node2B) {
+  drawSpectroscope(ctx, node1, secondary) {
     const alpha = this.isScanning ? 0.65 : 0.3;
     const bands = this.getSpectroscopeBands();
+    const nodeColors = ["#ffb830", "#4deeea", "#ff5577"];
 
     ctx.save();
-    // White light beams from Node 1 into Node 2A and Node 2B
-    for (const target of [node2A, node2B]) {
+    // White light beams from Node 1 into each secondary quartz facet node
+    for (const target of secondary) {
       ctx.beginPath();
       ctx.moveTo(node1.x, node1.y);
       ctx.lineTo(target.x, target.y);
       ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.2;
       ctx.stroke();
     }
 
-    // Dispersed color patterns from both quartz facet nodes
+    // Dispersed color patterns from all quartz facet nodes
     for (const ray of bands) {
       ctx.beginPath();
       ctx.moveTo(ray.x1, ray.y1);
@@ -249,10 +266,18 @@ export class Player {
       ctx.stroke();
     }
 
-    // Secondary quartz facet nodes (Node 2A & Node 2B)
+    // Secondary quartz facet nodes with selection highlight
     ctx.globalAlpha = 1;
-    this.drawCrystalNode(ctx, node2A.x, node2A.y, 8, "#ffb830");
-    this.drawCrystalNode(ctx, node2B.x, node2B.y, 8, "#4deeea");
+    secondary.forEach((node, idx) => {
+      if (idx === this.selectedNodeIndex) {
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      this.drawCrystalNode(ctx, node.x, node.y, 8, nodeColors[idx % nodeColors.length]);
+    });
     ctx.restore();
   }
 }
