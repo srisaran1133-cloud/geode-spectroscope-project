@@ -13,6 +13,7 @@ export class World {
     this.walls = [];
     this.geodes = [];
     this.locks = [];
+    this.barriers = [];
     this.crystals = [];
     this.motes = this.generateMotes(42);
     this.portal = { x: width - 60, y: height / 2, radius: 22, active: false };
@@ -25,6 +26,7 @@ export class World {
     this.crystals = this.generateQuartzClusters();
     this.geodes = this.generateGeodes(level);
     this.locks = this.generateLocks();
+    this.barriers = this.generateBarriers();
     this.portal = {
       x: this.width - 55,
       y: this.height / 2,
@@ -66,6 +68,18 @@ export class World {
         unlocked: false,
       },
     ];
+  }
+
+  generateBarriers() {
+    return [
+      { element: "Red", color: "#ff3b5c", x: 206, y: 290, w: 16, h: 170, open: false },
+      { element: "Amber", color: "#ffb830", x: 446, y: 70, w: 16, h: 190, open: false },
+      { element: "Cyan", color: "#4deeea", x: 666, y: 280, w: 16, h: 190, open: false },
+    ];
+  }
+
+  getSolidObstacles() {
+    return this.walls.concat(this.barriers.filter((b) => !b.open));
   }
 
   generateMotes(count) {
@@ -200,6 +214,11 @@ export class World {
       if (m.x < -10) m.x = this.width + 10;
       if (m.x > this.width + 10) m.x = -10;
     }
+    for (const barrier of this.barriers) {
+      const matchingLock = this.locks.find((l) => l.element === barrier.element);
+      barrier.open = Boolean(matchingLock && matchingLock.unlocked);
+    }
+
     this.portal.active =
       this.geodes.every((g) => g.collected) &&
       this.locks.every((l) => l.unlocked);
@@ -272,6 +291,7 @@ export class World {
     this.drawBackground(ctx);
     this.drawMotes(ctx);
     this.drawCaveWalls(ctx);
+    this.drawBarriers(ctx);
     this.drawQuartzClusters(ctx);
     this.drawLocks(ctx);
 
@@ -479,6 +499,26 @@ export class World {
       ctx.fillStyle = lock.color;
       ctx.globalAlpha = lock.unlocked ? 1 : 0.65;
       ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  drawBarriers(ctx) {
+    for (const b of this.barriers) {
+      ctx.save();
+      if (b.open) {
+        ctx.strokeStyle = b.color;
+        ctx.globalAlpha = 0.25;
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      } else {
+        ctx.fillStyle = `${b.color}44`;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      }
       ctx.restore();
     }
   }

@@ -94,7 +94,12 @@ function loop(timestamp) {
   const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
   lastTime = timestamp;
 
-  player.update(dt, keys, { width: canvas.width, height: canvas.height }, world.walls);
+  player.update(
+    dt,
+    keys,
+    { width: canvas.width, height: canvas.height },
+    world.getSolidObstacles()
+  );
   world.update(dt);
 
   const unlockedLocks = world.updateLocks(dt, player);
